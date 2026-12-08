@@ -118,10 +118,10 @@ Train CompatNet using censoring-aware Tobit regression and cross-validation.
 
 ```bash
 python train_final.py --data Embeddings/embeddings.npz \
-    --config config_4class.yaml --reg-loss tobit --out outputs/final_model
+    --config config_4class.yaml --reg-loss tobit --out outputs/models/final_model.pt
 ```
 
-Output: Model checkpoints and cross-validation results in `outputs/final_model/`.
+Output: Tobit Model checkpoints and cross-validation results in `outputs/models/final_model.pt`.
 
 ### Step 4: Run Inference
 
