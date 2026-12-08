@@ -17,7 +17,8 @@ The pipeline consists of three main stages:
 The model combines:
 - **Refinement Modules**: Local CNN + global attention for sequence encoding
 - **Cross-Attention**: Three-level interaction modeling between RBD and ACE2
-- **Multi-Task Head**: Shared representation branching into regression (pKd) and classification (4 binding strength classes)
+- **Multi-Task Head**: Shared representation branching into regression (pKd) and classification (4 binding strength classes: strong, Kd <= 100 nM; medium, 100-500 nM;
+  weak, 500-1000 nM; very weak, Kd >= 1000 nM)
 
 ## Model Architecture pipeline
 
@@ -82,7 +83,7 @@ python mlm_esm2_lora.py \
 python preprocessing.py \
     --input Dataset/data.json \
     --output Embeddings/embeddings.npz \
-    --model "runs/stage0/merged_backbone" \
+    --model "runs/stage1/merged_backbone" \
     --batch-size 4
 ```
 
@@ -130,6 +131,22 @@ jupyter notebook Plotting_results.ipynb
 
 This notebook can be used to evaluate the model on radomly selected test set and generate a full metrics summary.
 
+### Step 6: Additional Analyses
+
+```bash
+python train_final.py --data Embeddings/embeddings.npz \
+    --config config_4class.yaml --reg-loss tobit --out outputs/revision/final
+
+python ablation.py --suite components --data Embeddings/embeddings.npz \
+    --config config_4class.yaml --out outputs/revision/ablation
+
+python nested_cv.py --protocol all --data Embeddings/embeddings.npz \
+    --config config_4class.yaml --out outputs/revision/nested_cv
+
+python benchmark.py --data Embeddings/embeddings.npz \
+    --config config_4class.yaml --out outputs/revision/benchmark
+```
+
 ## Configuration
 
 Key parameters in `config.yaml`:
@@ -174,6 +191,11 @@ CompatNet SARS RBD-ACE2 Model/
 ├── training.py
 ├── utils.py
 │
+├── train_final.py           # Final model (focal / Tobit / interval regression)
+├── ablation.py              # Component and training ablations
+├── nested_cv.py             # Grouped nested cross-validation
+├── benchmark.py             # Baseline comparisons
+│
 ├── runs/
 │   └── stage1/
 │       └── merged_backbone/ # Fine-tuned ESM-2 model
@@ -197,15 +219,13 @@ CompatNet SARS RBD-ACE2 Model/
 ## Citation
 
 ```bibtex
-@article{prasai2026multitask,
-  title={Interaction-aware multitask deep learning reveals cross-species receptor compatibility landscapes across sarbecoviruses},
-  author={Prasai K, Chandler JC, Espada C, Wiese R, Long Y, Sean P. Streich, Heale J, Roberts N, Tao YJ, DeLiberto TJ, Wan X-F},
-  journal={To be added},
+@article{prasai2026dynamic,
+  title={Dynamic cross-species receptor compatibility landscapes across SARS-CoV-2 and related sarbecoviruses},
+  author={Prasai K, Chandler JC, Espada C, Wiese R, Long Y, Streich SP, Heale J, Roberts N, Tao YJ, DeLiberto TJ, Wan X-F},
+  journal={Communications Biology (under review)},
   year={2026}
 }
 ```
-
-## License
 
 ## License
 
