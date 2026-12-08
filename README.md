@@ -112,6 +112,17 @@ python train_model.py \
 
 Output: `outputs/models/combined_model.pt`
 
+### Step 3b: Train the Tobit Cross-Validation Model
+
+Train CompatNet using censoring-aware Tobit regression and cross-validation.
+
+```bash
+python train_final.py --data Embeddings/embeddings.npz \
+    --config config_4class.yaml --reg-loss tobit --out outputs/final_model
+```
+
+Output: Model checkpoints and cross-validation results in `outputs/final_model/`.
+
 ### Step 4: Run Inference
 
 ```bash
@@ -134,17 +145,14 @@ This notebook can be used to evaluate the model on radomly selected test set and
 ### Step 6: Additional Analyses
 
 ```bash
-python train_final.py --data Embeddings/embeddings.npz \
-    --config config_4class.yaml --reg-loss tobit --out outputs/revision/final
-
 python ablation.py --suite components --data Embeddings/embeddings.npz \
-    --config config_4class.yaml --out outputs/revision/ablation
+    --config config_4class.yaml --out output_path
 
 python nested_cv.py --protocol all --data Embeddings/embeddings.npz \
-    --config config_4class.yaml --out outputs/revision/nested_cv
+    --config config_4class.yaml --out output_path
 
 python benchmark.py --data Embeddings/embeddings.npz \
-    --config config_4class.yaml --out outputs/revision/benchmark
+    --config config_4class.yaml --out output_path
 ```
 
 ## Configuration
