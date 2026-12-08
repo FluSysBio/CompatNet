@@ -128,21 +128,13 @@ Output: Model checkpoints and cross-validation results in `outputs/final_model/`
 ```bash
 python inference.py \
     --model outputs/models/combined_model.pt \
-    --input TestDataset/test_data.json \
+    --input TestDataset/test_data_NB.1.8.json \
     --output predictions.csv
 ```
 
 Output: `predictions.csv` with pKd values and class predictions
 
-### Step 5: Evaluate
-
-```bash
-jupyter notebook Plotting_results.ipynb
-```
-
-This notebook can be used to evaluate the model on radomly selected test set and generate a full metrics summary.
-
-### Step 6: Additional Analyses
+### Step 5: Additional Analyses
 
 ```bash
 python ablation.py --suite components --data Embeddings/embeddings.npz \
@@ -191,7 +183,6 @@ CompatNet SARS RBD-ACE2 Model/
 ├── preprocessing.py         # Stage 2: Embedding generation
 ├── train_model.py           # Main training script
 ├── inference.py             # Standalone inference
-├── Plotting_results.ipynb   # Evaluation and visualization
 │
 ├── config.py
 ├── model.py
@@ -199,20 +190,24 @@ CompatNet SARS RBD-ACE2 Model/
 ├── training.py
 ├── utils.py
 │
-├── train_final.py           # Final model (focal / Tobit / interval regression)
+├── train_final.py           # Final model (focal MSE / Tobit regression)
 ├── ablation.py              # Component and training ablations
 ├── nested_cv.py             # Grouped nested cross-validation
-├── benchmark.py             # Baseline comparisons
+├── benchmark.py             # Comparison against ridge / GBM / MLP baselines
+├── config_4class.yaml
+│
+├── censored_utils.py        # Censored losses, metrics, datasets, training loop
+├── cutoff_analysis.py       # Per-class and decision-boundary errors
+├── eval_protocols.py        # Cross-validation splitters
+├── uncertainty.py           # Calibration and uncertainty metrics
 │
 ├── runs/
 │   └── stage1/
 │       └── merged_backbone/ # Fine-tuned ESM-2 model
 │
-├── outputs/
-│   ├── models/              # Trained model checkpoints
-│   └── results/             # Logs and evaluation metrics
-│
-└── notebook_plots/          # Evaluation visualizations
+└── outputs/
+    ├── models/              # Trained model checkpoints
+    └── results/             # Logs and evaluation metrics
 ```
 
 ## Outputs
@@ -221,7 +216,7 @@ CompatNet SARS RBD-ACE2 Model/
 
 **Inference:** `predictions.csv` with Kd (nM) and class predictions
 
-**Evaluation:** confusion matrix, ROC curves, precision-recall curves, regression scatter plots, residual plots, and a metrics summary (R², RMSE, accuracy, macro/weighted F1, precision, recall)
+**Evaluation:** per-fold and pooled metrics (R², RMSE, MAE, accuracy, macro/weighted F1, per-class precision and recall), confusion matrices, calibration and uncertainty metrics, and per-sample predictions, all written as CSV and JSON by `train_final.py`
 
 
 ## Citation

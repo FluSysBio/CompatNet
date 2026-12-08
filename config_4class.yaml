@@ -1,0 +1,85 @@
+# CompatNet, 4-class label scheme
+#   strong    KD <= 100 nM
+#   medium    100 nM < KD <= 500 nM
+#   weak      500 nM < KD < 1000 nM
+#   no_bind   KD >= 1000 nM  (non-detects; censored at their own limit)
+#
+# Use with:
+#   python train_final.py --data Embeddings/embeddings.npz \
+#       --config config_4class.yaml --reg-loss tobit --sigma 0.35 \
+#       --out outputs/final_model --tag 4class_tobit
+#
+# The run directory comes from --out; the paths below are only defaults.
+
+seed: 42
+device: cuda
+
+paths:
+  input_json: Dataset/data.json
+  output_dir: ./outputs
+  models_dir: ./outputs/models
+  results_dir: ./outputs/results
+
+model:
+  esm2_model: esm2_t12_35M_UR50D
+  max_rbd_len: 350
+  max_ace2_len: 900
+  embedding_dim: 480
+  num_classes: 4
+  dropout: 0.15
+  drop_path: 0.15
+  num_attention_heads: 12
+  class_names: [strong, medium, weak, no_bind]
+  class_name_map: {0: strong, 1: medium, 2: weak, 3: no_bind}
+
+training:
+  train_split: 0.8
+  val_split: 0.10
+  test_split: 0.10
+
+  # 3 folds x 3 seeds = 9 trainings. Every pair is held out exactly 3 times,
+  # which is also what the epistemic (across-seed) spread is computed over.
+  # Both must be above 1 for the reported standard deviations to be non-zero.
+  num_folds: 3
+  num_seeds: 3
+
+  epochs: 400
+  patience: 35
+
+  learning_rate: 2.0e-5
+  weight_decay: 1.0e-4
+  batch_size: 8
+  eval_batch_size: 32
+  grad_accumulation: 2
+
+  warmup_epochs: 15
+  min_lr_ratio: 0.01
+  sam_rho: 0.05
+
+  use_two_stage: true
+  stage1_epochs: 100
+  stage2_epochs: 300
+
+  use_class_weights: true
+  use_focal_loss: true
+  use_ldam: true
+  focal_gamma: 2.0
+  ldam_max_m: 0.5
+  ldam_s: 30
+
+  # null -> inverse frequency computed from the training fold, which is the
+  # safer default if the class sizes change. The fixed values below are the
+  # tuned 4-class weights.
+  class_weights: [3.0, 2.5, 4.0, 0.5]
+
+  use_mixup: true
+  mixup_alpha: 0.4
+  class_balanced_mixup: true
+
+  regression_weight: 1.5
+  classification_weight: 1.0
+  max_grad_norm: 1.0
+
+inference:
+  batch_size: 32
+  auto_select_best: true

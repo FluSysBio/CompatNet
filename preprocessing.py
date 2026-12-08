@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Preprocessing Module for SARS-CoV2:ACE2-RBD Binding Prediction Project
-=====================================================
-Data loading, embedding generation, and preprocessing.
-"""
+"""Prepare protein sequences and ESM-2 embeddings."""
 
 import json
 from pathlib import Path
@@ -25,13 +21,7 @@ _ESM_NAMES = {
 
 
 class SequenceEmbedder:
-    """
-    Generate ESM2 embeddings for protein sequences.
-
-    Supports both esm2 model (auto-detected from model_name):
-      1. fair-esm [480 dimension base esm2 model]       — "esm2_t12_35M_UR50D"
-      2. HuggingFace(Method using stage1: Lora adapted Fine tuned ESM2 model)    — "runs/stage1/merged_backbone"
-    """
+    """Generate ESM2 embeddings for protein sequences."""
 
     def __init__(self,
                  model_name: str = "esm2_t12_35M_UR50D",
@@ -194,9 +184,23 @@ class DataLoader:
             'ace2_sequences':[],
             'pkd_values':    [],
             'class_ids':     [],
+            'censored':      [],
+            'kd_nM':         [],
             'metadata':      []
         }
         for sample in samples:
+            # Read censoring flags or infer them from class 3.
+            cen = sample.get('Censored', sample.get('censored', None))
+            if cen is None:
+                cen = (int(sample.get('Class_ID', sample.get('class_id', 0))) == 3)
+            if isinstance(cen, str):
+                cen = cen.strip().lower() in {'true', 'yes', '1', 'y'}
+            data['censored'].append(bool(cen))
+            kd = sample.get('Kd_nM', sample.get('Binding_Affinity_Value',
+                            sample.get('binding_affinity',
+                                       sample.get('Kd_nM_recomputed', None))))
+            data['kd_nM'].append(float(kd) if kd is not None else float('nan'))
+
             data['sample_ids'].append(sample.get('Sample_ID', ''))
             data['rbd_sequences'].append(sample.get('RBD_Sequence', ''))
             data['ace2_sequences'].append(sample.get('ACE2_sequence', ''))
@@ -212,6 +216,8 @@ class DataLoader:
             data['metadata'].append(metadata)
         data['pkd_values'] = np.array(data['pkd_values'], dtype=np.float32)
         data['class_ids']  = np.array(data['class_ids'],  dtype=np.int64)
+        data['censored']   = np.array(data['censored'],   dtype=bool)
+        data['kd_nM']      = np.array(data['kd_nM'],      dtype=np.float32)
         return data
 
     @staticmethod
@@ -306,6 +312,8 @@ def preprocess_and_save(json_path: str,
         ace2_masks     = ace2_masks,
         pkd_values     = data['pkd_values'],
         class_ids      = data['class_ids'],
+        censored       = data['censored'],
+        kd_nM          = data['kd_nM'],
         rbd_sequences  = np.array(data['rbd_sequences'],  dtype=object),
         ace2_sequences = np.array(data['ace2_sequences'], dtype=object),
         metadata       = np.array(data['metadata'],       dtype=object),
